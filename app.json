@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Magic Baskets",
+    "slug": "magicbaskets",
+    "scheme": "magicbaskets",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "plugins": ["expo-router"],
+    "android": {
+      "package": "in.magicbaskets.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF8F0"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
