@@ -1,0 +1,61 @@
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router, useLocalSearchParams } from "expo-router";
+import { formatStorePrice, getProduct, StoreProduct } from "../../src/lib/woocommerce";
+
+export default function ProductScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [product, setProduct] = useState<StoreProduct | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getProduct(Number(id))
+      .then((item) => active && setProduct(item))
+      .catch((err: unknown) => active && setError(err instanceof Error ? err.message : "Unable to load this product."))
+      .finally(() => active && setLoading(false));
+    return () => { active = false; };
+  }, [id]);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable>
+        <Text style={styles.headerTitle}>Product details</Text>
+        <View style={{ width: 40 }} />
+      </View>
+      {loading ? <ActivityIndicator color="#8B5E45" style={styles.loader} /> : error || !product ? <Text style={styles.message}>{error || "Product not found."}</Text> : (
+        <ScrollView contentContainerStyle={styles.content}>
+          {product.images.map((image, index) => <Image key={image.id || index} source={{ uri: image.src }} style={styles.image} resizeMode="cover" />)}
+          <Text style={styles.name}>{product.name}</Text>
+          <Text style={styles.price}>{formatStorePrice(product.prices)}</Text>
+          <Text style={[styles.availability, !product.is_in_stock && styles.unavailable]}>{product.is_in_stock ? "In stock" : "Currently out of stock"}</Text>
+          <Text style={styles.section}>About this product</Text>
+          <Text style={styles.description}>{(product.description || product.short_description || "Product details will be updated soon.").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#8217;/g, "’").replace(/&#8220;|&#8221;/g, '"').replace(/\s+/g, " ").trim()}</Text>
+          <View style={styles.notice}><Text style={styles.noticeText}>Product information and pricing are loaded live from MagicBaskets.</Text></View>
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#FFF9F3" },
+  header: { paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#F2E5D9", alignItems: "center", justifyContent: "center" },
+  backText: { color: "#573A2B", fontSize: 28, lineHeight: 30 },
+  headerTitle: { color: "#38251D", fontWeight: "800", fontSize: 17 },
+  loader: { marginTop: 50 },
+  content: { padding: 18, paddingBottom: 35 },
+  image: { width: "100%", height: 300, borderRadius: 18, backgroundColor: "#F4EBDD", marginBottom: 12 },
+  name: { color: "#38251D", fontWeight: "800", fontSize: 22, lineHeight: 29, marginTop: 8 },
+  price: { color: "#6B4634", fontWeight: "800", fontSize: 21, marginTop: 10 },
+  availability: { color: "#46734E", fontSize: 12, fontWeight: "700", marginTop: 8 },
+  unavailable: { color: "#A14D3C" },
+  section: { color: "#38251D", fontWeight: "800", fontSize: 16, marginTop: 25, marginBottom: 9 },
+  description: { color: "#6F594B", fontSize: 13, lineHeight: 21 },
+  notice: { backgroundColor: "#F4EBDD", borderRadius: 14, padding: 14, marginTop: 22 },
+  noticeText: { color: "#735C4D", fontSize: 11, lineHeight: 17 },
+  message: { color: "#875D4D", textAlign: "center", padding: 24, fontSize: 13 }
+});
