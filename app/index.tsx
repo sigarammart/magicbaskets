@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { useCart } from "../src/context/CartContext";
 import { formatStorePrice, getProductCategories, getProducts, StoreCategory, StoreProduct } from "../src/lib/woocommerce";
 
 export default function HomeScreen() {
+  const { cart } = useCart();
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +33,7 @@ export default function HomeScreen() {
             <Text style={styles.eyebrow}>THOUGHTFUL GIFTS, BEAUTIFULLY MADE</Text>
             <Text style={styles.brand}>Magic Baskets</Text>
           </View>
-          <View style={styles.cart}><Text style={styles.cartText}>Cart</Text></View>
+          <Pressable style={styles.cart} onPress={() => router.push("/cart")}><Text style={styles.cartText}>Basket {cart?.items_count ? `(${cart.items_count})` : ""}</Text></Pressable>
         </View>
         <View style={styles.hero}>
           <Text style={styles.heroKicker}>MAKE EVERY MOMENT SPECIAL</Text>
