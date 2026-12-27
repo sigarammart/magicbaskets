@@ -1,39 +1,66 @@
 # Razorpay payment integration
 
-Razorpay is the planned primary payment gateway for the Magic Baskets Android app.
+Razorpay is the primary payment gateway for the Magic Baskets Android app. The store uses the official Razorpay Payment Gateway for WooCommerce plugin.
 
-## Preferred integration
+## Integration decision
 
-Keep WooCommerce as the system of record for carts, checkout totals, orders, taxes, shipping, coupons, and order status. Keep Razorpay credentials and payment verification on a trusted server.
+Keep the official WooCommerce Razorpay plugin as the payment authority. Do not create a parallel Razorpay integration or independently update WooCommerce orders from the app.
 
-### Checkout sequence
+The app will be native for browsing, product details, cart, and customer experience. For the first checkout implementation, prefer a secure hosted WooCommerce payment flow that invokes the existing Razorpay plugin. A fully native Razorpay SDK flow is a later enhancement and must only be implemented after verifying a supported integration path with the exact installed plugin version.
 
-1. The app prepares checkout using the WooCommerce Store API and obtains the final server-calculated amount and currency.
-2. A trusted backend initializes the WooCommerce order using the supported WooCommerce integration. The app must not calculate or override the payable amount.
-3. The backend creates a Razorpay order using the secret key stored server-side and associates it with the WooCommerce order ID.
-4. The app launches native Razorpay checkout using the returned public Key ID, Razorpay order ID, amount, and currency.
-5. The app sends the Razorpay payment ID, Razorpay order ID, and signature to the backend.
-6. The backend verifies the signature using the Razorpay secret and validates the payment/order state with Razorpay.
-7. Only after server-side verification does the backend mark the WooCommerce order paid/processing through the installed gateway's supported mechanisms.
-8. The app fetches the final order status. A client-side success callback alone is never proof of payment.
+## Why checkout needs a compatibility check
+
+The WooCommerce Store API supports public product, cart, and checkout endpoints. Its checkout endpoint accepts a payment method ID and gateway-specific payment_data, but WooCommerce explicitly notes that payment_data requirements vary by gateway and recommends checking with the gateway author.
+
+The official Razorpay WooCommerce plugin's documented standard flow is:
+1. WooCommerce calls the Razorpay gateway's process_payment() for an existing order.
+2. The customer is redirected to the WooCommerce order payment/receipt page.
+3. The plugin creates or reuses a Razorpay Order server-side and renders its Razorpay Checkout / hosted payment flow.
+4. Razorpay returns the payment result to the plugin callback.
+5. The plugin verifies the payment signature and updates the WooCommerce order.
+6. Webhooks provide server-to-server payment event handling and reconciliation.
+
+Do not assume that selecting payment_method=razorpay in the Store API is sufficient to invoke the same flow from a native app. Confirm compatibility against the actual installed plugin version and test it before building a native checkout bridge.
+
+## Initial checkout approach
+
+1. The app manages product discovery and cart using WooCommerce Store API.
+2. The app submits checkout details and creates/obtains a WooCommerce order through a supported WooCommerce checkout path.
+3. The app opens the WooCommerce order-pay / Razorpay receipt flow in a secure browser or controlled WebView, preserving the official plugin's checkout and callback behavior.
+4. The plugin handles Razorpay Order creation, payment signature verification, webhook processing, and WooCommerce order status.
+5. The app returns to the order confirmation screen using a verified deep-link/status refresh. Never treat a return URL or client callback as proof of payment; fetch the authoritative WooCommerce order status.
+
+If hosted checkout cannot preserve the cart/order session safely, implement a small WordPress-side integration plugin/API bridge. It must call the installed gateway's supported WooCommerce payment flow and must not expose private credentials or bypass gateway verification.
+
+## Future native checkout option
+
+A native Razorpay SDK experience may be evaluated after confirming the official WooCommerce plugin exposes a supported server-side order creation and payment verification integration for mobile/headless use. Any bridge must:
+- Create the WooCommerce order and calculate totals server-side.
+- Create/associate the Razorpay Order on the server using the official gateway's compatible mechanisms.
+- Return only the public Key ID, Razorpay Order ID, amount, and currency to the app.
+- Verify the Razorpay payment signature and final payment state server-side.
+- Let the official gateway's order/webhook handling update WooCommerce status, or use its documented extension points.
+- Be idempotent across app callbacks, plugin callbacks, and webhooks.
 
 ## Security requirements
 
 - Never include the Razorpay Key Secret or webhook secret in the mobile app, source control, or any EXPO_PUBLIC_ variable.
-- The Razorpay Key ID may be returned to the app for checkout; the Key Secret must remain server-side.
-- Verify payment signatures on the backend and validate payment status, amount, and order association.
-- Configure and verify Razorpay webhooks server-side for asynchronous payment updates.
+- The Razorpay Key ID is not a secret, but it should be supplied by the server as part of the payment session.
+- Never calculate or trust the payable amount in the mobile app.
+- Verify signatures server-side and validate payment status, amount, currency, and order association.
+- Keep webhook signature verification and webhook secrets on the server.
 - Use HTTPS throughout.
-- Handle failed, cancelled, pending, duplicate callback, and delayed webhook cases idempotently.
-- Do not mark an order paid based only on a mobile SDK callback.
+- Handle failed, cancelled, pending, duplicate callback, delayed webhook, and refund cases idempotently.
+- Do not mark an order paid based only on a mobile SDK callback, success screen, or deep-link return.
 
-## WooCommerce compatibility
+## Store responsibilities
 
-First inspect which Razorpay for WooCommerce plugin/version is installed and whether its checkout flow supports the required Store API/headless flow. Prefer reusing the installed gateway's order and webhook handling rather than creating a parallel payment implementation. If it does not expose a supported headless flow, implement an authenticated backend bridge that integrates with WooCommerce and Razorpay without exposing private credentials.
+WooCommerce remains the source of truth for products, prices, stock, taxes, shipping, coupons, orders, payment status, refunds, and order history.
 
-## Configuration required before live payments
+## Configuration and validation required
 
-- Confirm the installed Razorpay WooCommerce plugin and version.
-- Confirm Razorpay account is activated for live payments.
-- Configure Key ID, Key Secret, and webhook secret only in server-side settings.
-- Test success, failure, cancellation, duplicate callbacks, delayed webhooks, refunds, and order reconciliation in test mode before enabling live payments.
+- Record the exact installed Razorpay WooCommerce plugin version.
+- Confirm Razorpay account activation and the configured test/live mode.
+- Confirm webhook events and webhook signature verification in the Razorpay Dashboard.
+- Test success, failure, cancellation, duplicate callbacks, delayed webhooks, refunds, and order reconciliation in test mode before live release.
+- Confirm the app's checkout handoff and return behavior on physical Android devices.
