@@ -64,3 +64,20 @@ WooCommerce remains the source of truth for products, prices, stock, taxes, ship
 - Confirm webhook events and webhook signature verification in the Razorpay Dashboard.
 - Test success, failure, cancellation, duplicate callbacks, delayed webhooks, refunds, and order reconciliation in test mode before live release.
 - Confirm the app's checkout handoff and return behavior on physical Android devices.
+
+
+## Confirmed installed gateway version
+
+The store currently reports **Razorpay for WooCommerce 4.9.2** (Team Razorpay). Treat this as the compatibility baseline for implementation and regression testing.
+
+The 4.9.2 release notes include security hardening for Magic Checkout gift-card reservation and abandoned-cart session/order binding. Do not bypass or reimplement these plugin-controlled flows in the app.
+
+The official plugin's documented standard checkout is a WooCommerce order → Razorpay receipt/payment page → plugin callback/signature verification → WooCommerce order update. The plugin also registers webhook handling. Preserve this path for the first app release.
+
+Before coding the checkout bridge, verify on the actual Magic Baskets staging site:
+- Whether the Store API checkout endpoint advertises Razorpay as an available payment method.
+- Whether a Store API-created order can be handed off to the plugin's order-pay/receipt page with a valid order key and without losing customer/cart context.
+- Whether guest checkout and logged-in checkout both work in Android Chrome Custom Tabs / app browser handoff.
+- Whether the plugin callback and webhook update the same WooCommerce order correctly after app return.
+
+Do not assume the presence of Store API payment method support alone proves that the plugin's full Razorpay receipt-page flow is compatible with a headless client.
