@@ -24,11 +24,11 @@ export default function CartScreen() {
             <Text style={styles.itemPrice}>{formatCartAmount(item.totals.line_total, item.totals.currency_code, item.totals.currency_minor_unit)}</Text>
             <View style={styles.actions}>
               <View style={styles.quantity}>
-                <Pressable disabled={busy || item.quantity <= 1} onPress={() => void updateItem(item.key, item.quantity - 1)} style={styles.qtyButton}><Text style={styles.qtyText}>−</Text></Pressable>
+                <Pressable disabled={busy || item.quantity <= 1} onPress={() => void updateItem(item.key, item.quantity - 1).catch(() => undefined)} style={styles.qtyButton}><Text style={styles.qtyText}>−</Text></Pressable>
                 <Text style={styles.qtyValue}>{item.quantity}</Text>
-                <Pressable disabled={busy} onPress={() => void updateItem(item.key, item.quantity + 1)} style={styles.qtyButton}><Text style={styles.qtyText}>+</Text></Pressable>
+                <Pressable disabled={busy} onPress={() => void updateItem(item.key, item.quantity + 1).catch(() => undefined)} style={styles.qtyButton}><Text style={styles.qtyText}>+</Text></Pressable>
               </View>
-              <Pressable disabled={busy} onPress={() => void removeItem(item.key)}><Text style={styles.remove}>Remove</Text></Pressable>
+              <Pressable disabled={busy} onPress={() => void removeItem(item.key).catch(() => undefined)}><Text style={styles.remove}>Remove</Text></Pressable>
             </View>
           </View>
         </View>}
