@@ -1,16 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-
+import { CartProvider } from "../src/context/CartContext";
 export default function RootLayout() {
-  return (
-    <>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: "#FFF9F3" }
-        }}
-      />
-    </>
-  );
+  return <CartProvider><StatusBar style="dark" /><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#FFF9F3" } }} /></CartProvider>;
 }
