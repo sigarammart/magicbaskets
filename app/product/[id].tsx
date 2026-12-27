@@ -49,7 +49,15 @@ export default function ProductScreen() {
       </View>
       {loading ? <ActivityIndicator color="#8B5E45" style={styles.loader} /> : error && !product ? <Text style={styles.message}>{error}</Text> : product ? (
         <ScrollView contentContainerStyle={styles.content}>
-          {product.images.map((image, index) => <Image key={image.id || index} source={{ uri: image.src }} style={styles.image} resizeMode="cover" />)}
+          {Array.isArray(product.images) && product.images.some((image) => !!image?.src) ? (
+            product.images.map((image, index) => image?.src ? (
+              <Image key={image.id || index} source={{ uri: image.src }} style={styles.image} resizeMode="cover" />
+            ) : null)
+          ) : (
+            <View style={styles.imagePlaceholder}>
+              <Text style={styles.message}>No product image available</Text>
+            </View>
+          )}
           <Text style={styles.name}>{product.name}</Text>
           <Text style={styles.price}>{formatStorePrice(product.prices)}</Text>
           <Text style={[styles.availability, !product.is_in_stock && styles.unavailable]}>{product.is_in_stock ? "In stock" : "Currently out of stock"}</Text>
@@ -78,6 +86,7 @@ const styles = StyleSheet.create({
   loader: { marginTop: 50 },
   content: { padding: 18, paddingBottom: 35 },
   image: { width: "100%", height: 300, borderRadius: 18, backgroundColor: "#F4EBDD", marginBottom: 12 },
+  imagePlaceholder: { width: "100%", height: 240, backgroundColor: "#F3F0ED", justifyContent: "center", alignItems: "center", borderRadius: 12, marginBottom: 12 },
   name: { color: "#38251D", fontWeight: "800", fontSize: 22, lineHeight: 29, marginTop: 8 },
   price: { color: "#6B4634", fontWeight: "800", fontSize: 21, marginTop: 10 },
   availability: { color: "#46734E", fontSize: 12, fontWeight: "700", marginTop: 8 },
