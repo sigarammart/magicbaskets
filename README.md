@@ -24,8 +24,9 @@ Never put WooCommerce REST API consumer secrets, WordPress application passwords
 ## Initial roadmap
 1. App shell, navigation and theme
 2. Product categories, search and product details
-3. Cart and checkout
+3. Live cart with persistent Store API cart token and quantity controls\n4. Checkout and payment integration
 4. Customer account and order history
 5. Push notifications, deep links and Android release
 
 See `docs/ARCHITECTURE.md` for the integration plan.
+\n## Live cart implementation\n- Uses WooCommerce Store API cart endpoints (`/cart`, `/cart/add-item`, `/cart/update-item`, `/cart/remove-item`).\n- Persists the Store API Cart-Token and Nonce using AsyncStorage; no WooCommerce admin credentials are stored in the app.\n- Cart line items, quantities and item subtotal are returned by WooCommerce. Shipping, taxes, coupons and payment are not finalized in this cart-only stage.\n
